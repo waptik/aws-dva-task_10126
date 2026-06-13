@@ -36,8 +36,8 @@ resource "aws_instance" "ec2" {
 resource "aws_sns_topic" "topic" {
   name                                = "Whizlabnote"
   lambda_success_feedback_sample_rate = "100"
-  lambda_success_feedback_role_arn    = "arn:aws:iam::311672035292:role/SNS_role_320664.72831781363212"
-  lambda_failure_feedback_role_arn    = "arn:aws:iam::311672035292:role/SNS_role_320664.72831781363212"
+  lambda_success_feedback_role_arn    = var.sns_feedback_role_arn
+  lambda_failure_feedback_role_arn    = var.sns_feedback_role_arn
 }
 resource "aws_sns_topic_subscription" "subscription" {
   topic_arn = aws_sns_topic.topic.arn
@@ -49,7 +49,7 @@ resource "aws_sns_topic_subscription" "subscription" {
 resource "aws_lambda_function" "lambda" {
   filename         = "lambda_function.zip"
   function_name    = "WhizlabsEBS"
-  role             = "arn:aws:iam::311672035292:role/Lambda_role_320664.72831781363212"
+  role             = var.lambda_execution_role_arn
   handler          = "lambda_function.lambda_handler"
   runtime          = "python3.12"
   source_code_hash = filebase64("lambda_function.zip")
@@ -57,9 +57,8 @@ resource "aws_lambda_function" "lambda" {
 
 # Create a CloucWatch Event Rule
 resource "aws_cloudwatch_event_rule" "event" {
-  name                = "Whizsnap"
-  schedule_expression = "rate(1 hour)"
-  event_pattern       = <<EOF
+  name          = "Whizsnap"
+  event_pattern = <<EOF
     {
   "source": [
     "aws.ec2"
@@ -113,15 +112,10 @@ resource "aws_lambda_permission" "allow_eventbridge" {
   source_arn    = aws_cloudwatch_event_rule.event.arn
 }
 
-output "ec2" {
-  value = aws_instance.ec2.id
+resource "aws_lambda_permission" "allow_sns" {
+  statement_id  = "AllowExecutionFromSNS"
+  action        = "lambda:InvokeFunction"
+  function_name = aws_lambda_function.lambda.function_name
+  principal     = "sns.amazonaws.com"
+  source_arn    = aws_sns_topic.topic.arn
 }
-output "topic" {
-  value = aws_sns_topic.topic.id
-}
-output "lambda" {
-  value = aws_lambda_function.lambda.id
-}
-output "rule" {
-  value = aws_cloudwatch_event_rule.event.id
-}   

@@ -27,23 +27,42 @@ The Terraform configuration provisions AWS resources to automate an EBS snapshot
 
 - Terraform installed (recommended latest 1.x version)
 - AWS account with permissions to create EC2, SNS, Lambda, CloudWatch/EventBridge, and IAM resources
-- Existing IAM roles referenced in `main.tf`:
-  - `arn:aws:iam::311672035292:role/Lambda_role_320664.72831781363212`
-  - `arn:aws:iam::311672035292:role/SNS_role_320664.72831781363212`
+- Existing IAM roles for Lambda execution and SNS feedback
 - `lambda_function.zip` present in the repository root
+
+## Terraform variables
+
+The following variables are used in this configuration:
+
+- `region` - AWS region (default `us-east-1`)
+- `access_key` - AWS access key for Terraform provider authentication
+- `secret_key` - AWS secret key for Terraform provider authentication
+- `lambda_execution_role_arn` - ARN of the Lambda execution role
+- `sns_feedback_role_arn` - ARN of the IAM role used by SNS for lambda success/failure feedback
 
 ## Files
 
 - `main.tf` - Terraform configuration for the lab resources
 - `variables.tf` - Terraform input variable definitions
-- `terraform.tfvars` - Local variable values for AWS credentials and region
+- `terraform.tfvars` - Local variable values for AWS credentials, region, and IAM role ARNs
+- `output.tf` - Terraform output definitions
 - `lambda_function.zip` - Lambda deployment package
 
 ## Usage
 
-1. Review and update the IAM role ARNs in `main.tf` to match your AWS account.
-2. Set AWS credentials in `terraform.tfvars` or via environment variables.
-3. Initialize Terraform:
+1. Copy the example variable file and rename it to `terraform.tfvars`:
+
+```bash
+cp terraform.tfvars.example terraform.tfvars
+```
+
+2. Open `terraform.tfvars` and update the values to match your AWS account:
+   - `access_key`
+   - `secret_key`
+   - `lambda_execution_role_arn`
+   - `sns_feedback_role_arn`
+3. Set AWS credentials in `terraform.tfvars` or via environment variables.
+4. Initialize Terraform:
 
 ```bash
 terraform init
